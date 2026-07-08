@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 기반 행정홍보 마스터 대시보드 (2026)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas 라이브러리 (HTML 요소를 이미지로 렌더링 및 다운로드) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        /* 카드뉴스 내보내기 최적화를 위한 클래스 */
+        .card-preview-node {
+            aspect-ratio: 1 / 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-col: justify-between;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification (Custom alert) -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out flex items-center bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl space-x-3">
+        <i data-lucide="check-circle-2" class="text-emerald-400 w-5 h-5"></i>
+        <span id="toast-message" class="text-sm font-medium">복사되었습니다!</span>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-gradient-to-tr from-indigo-600 to-violet-500 text-white p-2.5 rounded-xl shadow-md">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold text-indigo-600 uppercase tracking-wider block">제주특별자치도 공공정책연수원</span>
+                        <h1 class="text-lg font-bold text-slate-900 leading-none">AI 기반 행정홍보 실습 대시보드</h1>
+                    </div>
+                </div>
+
+                <!-- Live Training Stats -->
+                <div class="hidden md:flex items-center space-x-6 text-sm">
+                    <div class="flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg font-medium">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>실습 대상: 행정·관광·문화·복지 담당자</span>
+                    </div>
+                    <div class="flex items-center space-x-2 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg font-medium">
+                        <i data-lucide="award" class="w-4 h-4"></i>
+                        <span>2026 스마트 공공 매뉴얼 연동</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Top Overview Board -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <!-- Stat 1 -->
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex items-center space-x-4">
+                <div class="bg-orange-100 text-orange-600 p-3 rounded-xl">
+                    <i data-lucide="message-square" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">ChatGPT 파트</span>
+                    <span class="text-lg font-bold text-slate-900">태피디 GPT 안내</span>
+                </div>
+            </div>
+            <!-- Stat 2 -->
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex items-center space-x-4">
+                <div class="bg-blue-100 text-blue-600 p-3 rounded-xl">
+                    <i data-lucide="video" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">VREW 비디오 파트</span>
+                    <span class="text-lg font-bold text-slate-900">숏폼 대본기반 제작</span>
+                </div>
+            </div>
+            <!-- Stat 3 -->
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex items-center space-x-4">
+                <div class="bg-indigo-100 text-indigo-600 p-3 rounded-xl">
+                    <i data-lucide="check-square" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">VREW 필수 세팅</span>
+                    <span class="text-lg font-bold text-slate-900" id="setting-progress-txt">0 / 7 구성 완료</span>
+                </div>
+            </div>
+            <!-- Stat 4 -->
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex items-center space-x-4">
+                <div class="bg-purple-100 text-purple-600 p-3 rounded-xl">
+                    <i data-lucide="copy" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">실습 우수 예시</span>
+                    <span class="text-lg font-bold text-slate-900">제주 적극행정 경진대회</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Navigation Tabs -->
+        <div class="flex space-x-2 p-1.5 bg-slate-200/60 rounded-xl mb-8 max-w-md">
+            <button onclick="switchTab('home')" id="tab-home" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all duration-200 bg-white shadow-sm text-slate-900">
+                실무 로드맵
+            </button>
+            <button onclick="switchTab('gpt')" id="tab-gpt" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-slate-600 hover:text-slate-900">
+                1단계: ChatGPT
+            </button>
+            <button onclick="switchTab('vrew')" id="tab-vrew" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-slate-600 hover:text-slate-900">
+                2단계: VREW
+            </button>
+            <button onclick="switchTab('tool')" id="tab-tool" class="tab-btn flex-1 py-2 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-slate-600 hover:text-slate-900">
+                AI 플래너 & 비주얼 카드
+            </button>
+        </div>
+
+        <!-- TAB: HOME (Roadmap) -->
+        <div id="content-home" class="tab-content block space-y-8">
+            <!-- Header Section -->
+            <div class="glass-card rounded-3xl p-8 shadow-sm bg-gradient-to-br from-indigo-900/5 via-violet-900/0 to-white">
+                <div class="max-w-3xl">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mb-4">
+                        2026 AI 공공혁신 전략 가이드
+                    </span>
+                    <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight sm:text-4xl mb-4">
+                        AI 툴로 만드는 행정·홍보의 신세계
+                    </h2>
+                    <p class="text-lg text-slate-600 leading-relaxed">
+                        복잡한 디자인 툴이나 편집 기술 없이도 **ChatGPT**와 **VREW**를 조합하여 고품질의 정책 안내 카드뉴스와 쇼츠 숏폼 영상을 순식간에 기획·제작할 수 있습니다. 아래 로드맵을 클릭하여 전체 흐름을 마스터해보세요.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Flow Chart Map -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Part A: ChatGPT 카드뉴스 기획 -->
+                <div class="glass-card rounded-2xl p-6 shadow-sm border-t-4 border-orange-500">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-sm">A</span>
+                            <h3 class="text-xl font-bold text-slate-900">ChatGPT 기반 기획 & 이미지 프롬프트</h3>
+                        </div>
+                        <span class="text-xs font-medium bg-orange-50 text-orange-600 px-2.5 py-1 rounded-md">6단계 프로세스</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">1</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">구글 크롬 브라우저 실행 및 ChatGPT 접속</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">포털 또는 주소창을 활용하여 chatgpt.com에 접속합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">2</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">GPTs 탐색기 진입</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">좌측 상단 주소창에 chatgpt.com/gpts를 직접 입력하여 커스텀 봇 탐색기로 이동합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">3</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">'태피디' 검색 및 매뉴얼 GPT 매칭</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">'태피디 공공정책·행사 안내 카드뉴스 자동 제작 GPT'를 정확히 찾아 클릭합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">4</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">대화 시작 및 하단 스타터 선택</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">정책안내, 행사안내, 공공서비스, 카드뉴스 등 카테고리별 대화 스타터로 기획을 유도합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">5</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">정책 세부 정보 입력 후 프롬프트 생성</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">예: 제주 적극행정 우수사례 경진대회 내용 등을 입력하여 장별 상세 비주얼 프롬프트를 획득합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">6</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">레퍼런스 스타일 업로드 및 이미지 빌드</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">원하는 무드의 참고 이미지와 함께 획득한 프롬프트를 복사 붙여넣어 완벽한 홍보 이미지를 얻습니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Part B: VREW 숏폼 비디오 제작 -->
+                <div class="glass-card rounded-2xl p-6 shadow-sm border-t-4 border-blue-500">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <span class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">B</span>
+                            <h3 class="text-xl font-bold text-slate-900">VREW 활용 숏폼 영상 대본기반 고속 제작</h3>
+                        </div>
+                        <span class="text-xs font-medium bg-blue-50 text-blue-600 px-2.5 py-1 rounded-md">13단계 프로세스</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">1</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">VREW 프로그램 다운로드 및 회원 가입</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">vrew.ai에서 윈도우용 설치 프로그램을 다운로드하고 구글 연동 로그인을 수행합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">2</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">프로젝트 새로 만들기 - '텍스트로 비디오 만들기'</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">대본을 활용해 AI가 자동으로 목소리, 자막, 이미지를 매칭해주는 모드로 시작합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">3</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">추천 비디오 스타일 - '정보 전달 스타일' 선택</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">공공기관 홍보 영상에 가장 부합하는 정갈한 전달력 중심의 템플릿을 고릅니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">4</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">대본 및 스크립트 작성</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">ChatGPT 파트에서 기획한 영상 대본 원고를 복사하여 에디터에 알맞게 정돈하여 입력합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">5</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">★ 핵심: 비디오 상세 기획 및 매뉴얼 매칭 세팅</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">9:16비율, 자막 위치, 프리 AI 보이스, 배경음 OFF, 고화질 OFF 등 디테일을 정밀 제어합니다.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start space-x-3 p-3 hover:bg-slate-50 rounded-xl transition">
+                            <div class="bg-slate-100 text-slate-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold mt-0.5">6</div>
+                            <div>
+                                <h4 class="font-bold text-slate-900">비디오 빌드 완료 및 개별 에셋 보정·내보내기</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">자동 매칭된 이미지를 고도화하고 자막 오타를 수정한 후 고해상도 MP4 파일로 완성합니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: 1단계: ChatGPT 카드뉴스 기획 -->
+        <div id="content-gpt" class="tab-content hidden space-y-8">
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="bg-orange-500 text-white p-2 rounded-lg">
+                        <i data-lucide="message-square" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">ChatGPT를 이용한 정책안내 카드뉴스 기획하기</h3>
+                        <p class="text-slate-500 text-sm">매뉴얼 가이드에 명시된 실습 가이드라인을 토대로 이미지를 추출해 보세요.</p>
+                    </div>
+                </div>
+
+                <!-- Simulation Interactive Interface -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Left: Step Guide -->
+                    <div class="lg:col-span-1 bg-slate-50 rounded-xl p-6 space-y-6">
+                        <h4 class="font-bold text-slate-800 border-b border-slate-200 pb-3">실습 가이드 포인트</h4>
+                        <ul class="space-y-4 text-sm text-slate-600">
+                            <li class="flex items-start space-x-2">
+                                <i data-lucide="compass" class="text-orange-500 w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                                <span><strong>탐색기 진입:</strong> 구글 주소창에 <code>chatgpt.com/gpts</code>를 치고 이동하면 맞춤형 AI들을 만나볼 수 있습니다.</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <i data-lucide="user-check" class="text-orange-500 w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                                <span><strong>전용 GPT 활용:</strong> '태피디'가 제작한 공공정책 전용 자동제작 봇을 사용해야 공무원 정서에 맞는 정제된 톤앤매너가 도출됩니다.</span>
+                            </li>
+                            <li class="flex items-start space-x-2">
+                                <i data-lucide="image" class="text-orange-500 w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                                <span><strong>레퍼런스 기법:</strong> 원하는 한국 관공서 무드의 일러스트나 이미지를 ChatGPT에 파일 첨부한 뒤 "이 스타일로 프롬프트를 적용해서 생성해 줘"라고 하면 일체감 있는 결과물이 나옵니다.</span>
+                            </li>
+                        </ul>
+                        <div class="p-4 bg-orange-50 rounded-xl border border-orange-100">
+                            <p class="text-xs text-orange-800 leading-relaxed font-medium">
+                                * 팁: 이미지 내부의 불필요한 외계 텍스트나 로고가 생성되는 것을 막기 위해 프롬프트 공통조건에 <strong>'텍스트 없음, 로고 없음'</strong>을 명시하는 것이 중요합니다!
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Right: DALL-E Prompt Board -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="terminal" class="w-5 h-5 text-indigo-600"></i>
+                                <span>제주 적극행정 우수사례 실전 프롬프트 (매뉴얼 10p 기준)</span>
+                            </h4>
+                        </div>
+
+                        <!-- Card 1~4 Prompts -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Card 1 -->
+                            <div class="border border-slate-200 rounded-xl p-5 hover:border-indigo-400 transition bg-white shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md">1장: 대표 표지</span>
+                                        <button onclick="copyPrompt('prompt-1')" class="text-slate-400 hover:text-indigo-600 transition" title="복사하기">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <p id="prompt-1" class="text-sm text-slate-700 leading-relaxed font-normal">
+                                        한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. 한국 공공기관 카드뉴스 표지 이미지, 한국인 공무원이 정책을 안내하는 모습, 밝은 공공기관 사무실, 자연광, 정면 구도, 아이레벨 샷
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Card 2 -->
+                            <div class="border border-slate-200 rounded-xl p-5 hover:border-indigo-400 transition bg-white shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md">2장: 정책 설명</span>
+                                        <button onclick="copyPrompt('prompt-2')" class="text-slate-400 hover:text-indigo-600 transition" title="복사하기">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <p id="prompt-2" class="text-sm text-slate-700 leading-relaxed font-normal">
+                                        한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. 공공기관 상담 창구에서 직원이 정책 설명하는 장면, 한국인 직원과 시민, 밝은 실내 조명, 미디엄샷
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Card 3 -->
+                            <div class="border border-slate-200 rounded-xl p-5 hover:border-indigo-400 transition bg-white shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md">3장: 협업 장면</span>
+                                        <button onclick="copyPrompt('prompt-3')" class="text-slate-400 hover:text-indigo-600 transition" title="복사하기">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <p id="prompt-3" class="text-sm text-slate-700 leading-relaxed font-normal">
+                                        한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. 공공기관 회의 또는 협업 장면, 한국인 공무원들이 팀으로 논의하는 모습, 밝은 회의실
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Card 4 -->
+                            <div class="border border-slate-200 rounded-xl p-5 hover:border-indigo-400 transition bg-white shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md">4장: 발표 및 교육</span>
+                                        <button onclick="copyPrompt('prompt-4')" class="text-slate-400 hover:text-indigo-600 transition" title="복사하기">
+                                            <i data-lucide="copy" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <p id="prompt-4" class="text-sm text-slate-700 leading-relaxed font-normal">
+                                        한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. 교육장 또는 발표 장면, 한국인이 사례 설명을 듣는 모습, 노트북 사용, 아이레벨 구도
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: 2단계: VREW 숏폼 영상 제작 -->
+        <div id="content-vrew" class="tab-content hidden space-y-8">
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="bg-blue-500 text-white p-2 rounded-lg">
+                        <i data-lucide="video" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">VREW를 활용한 숏폼 비디오 마스터하기</h3>
+                        <p class="text-slate-500 text-sm">매뉴얼 30p~31p에 명시된 공공기관 최적화 구성을 가상 시뮬레이터로 마스터하십시오.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Left Checklist Area (6 cols) -->
+                    <div class="lg:col-span-7 bg-slate-50 rounded-2xl p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h4 class="font-bold text-slate-900 flex items-center space-x-2">
+                                <i data-lucide="check-square" class="text-blue-500 w-5 h-5"></i>
+                                <span>VREW 최적 비디오 세팅 시뮬레이터</span>
+                            </h4>
+                            <span class="text-xs text-slate-500">각 버튼을 클릭해 매뉴얼 권장 옵션을 완성하세요.</span>
+                        </div>
+
+                        <div class="space-y-6">
+                            <!-- Option 1 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 1</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">비디오 화면 비율</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-ratio">
+                                    <button onclick="setChallengeOption('ratio', '16-9', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">가로 16:9</button>
+                                    <button onclick="setChallengeOption('ratio', '9-16', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">숏폼 9:16 (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 2 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 2</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">자막 위치</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-subtitle-pos">
+                                    <button onclick="setChallengeOption('sub-pos', 'top', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">상단</button>
+                                    <button onclick="setChallengeOption('sub-pos', 'bottom', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">하단 (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 3 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 3</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">자막 길이</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-subtitle-len">
+                                    <button onclick="setChallengeOption('sub-len', 'long', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">길게</button>
+                                    <button onclick="setChallengeOption('sub-len', 'short', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">짧게 (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 4 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 4</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">AI 목소리 성우 구분</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-voice">
+                                    <button onclick="setChallengeOption('voice', 'paid', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">유료 성우</button>
+                                    <button onclick="setChallengeOption('voice', 'free', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">FREE 무료 성우 (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 5 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 5</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">배경음악 사용 여부</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-bgm">
+                                    <button onclick="setChallengeOption('bgm', 'on', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">ON</button>
+                                    <button onclick="setChallengeOption('bgm', 'off', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">OFF (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 6 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 6</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">고화질 옵션</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-hd">
+                                    <button onclick="setChallengeOption('hd', 'on', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">ON</button>
+                                    <button onclick="setChallengeOption('hd', 'off', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">OFF (★)</button>
+                                </div>
+                            </div>
+
+                            <!-- Option 7 -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-bold tracking-wider uppercase block">옵션 7</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">무료 비디오 라이브러리 연동</h5>
+                                </div>
+                                <div class="flex gap-2" id="group-free-vid">
+                                    <button onclick="setChallengeOption('free-vid', 'off', false)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">OFF</button>
+                                    <button onclick="setChallengeOption('free-vid', 'on', true)" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition">ON (★)</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Feedback Board (5 cols) -->
+                    <div class="lg:col-span-5 flex flex-col justify-between space-y-6">
+                        <div id="vrew-setting-board" class="bg-indigo-900 text-white rounded-2xl p-6 shadow-lg flex flex-col justify-between h-full relative overflow-hidden">
+                            <div class="absolute -right-10 -bottom-10 opacity-10">
+                                <i data-lucide="video" class="w-48 h-48"></i>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <span class="text-xs font-semibold tracking-wider text-indigo-300 uppercase block mb-1">실시간 가상 시뮬레이터 피드백</span>
+                                        <h4 class="text-xl font-bold">공공기관 최적화 숏폼 규격</h4>
+                                    </div>
+                                    <!-- 내보내기 버튼 추가 -->
+                                    <button onclick="exportElementAsImage('vrew-setting-board', 'vrew-setup-report.png')" class="bg-white/10 hover:bg-white/20 text-white p-2 rounded-xl transition flex items-center space-x-1.5 text-xs font-bold border border-white/10" title="결과물 이미지 다운로드">
+                                        <i data-lucide="download" class="w-4 h-4"></i>
+                                        <span>PNG 저장</span>
+                                    </button>
+                                </div>
+                                <div class="space-y-3.5 text-sm">
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>화면 크기: <strong id="val-ratio">미설정</strong></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>자막 양식: <strong id="val-sub">미설정</strong></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>성우 종류: <strong id="val-voice">미설정</strong></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>배경 음악: <strong id="val-bgm">미설정</strong></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>영상 리소스를 위한 HD 화질: <strong id="val-hd">미설정</strong></span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-indigo-300"></i>
+                                        <span>공공 무료 비디오 매칭: <strong id="val-free-vid">미설정</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-8 pt-6 border-t border-indigo-800">
+                                <div id="vrew-score-badge" class="bg-indigo-950/60 p-4 rounded-xl text-center">
+                                    <span class="text-sm font-semibold text-slate-300 block mb-1">옵션 만족률</span>
+                                    <span id="score-text" class="text-3xl font-extrabold text-white">0%</span>
+                                    <p id="score-desc" class="text-xs text-indigo-200 mt-2">버튼을 클릭하여 매뉴얼 최적 세팅을 맞춰보세요!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: AI 플래너 & 비주얼 카드뉴스 디자인 프리뷰 -->
+        <div id="content-tool" class="tab-content hidden space-y-8">
+            <!-- Dynamic Prompt Assistant -->
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="bg-violet-600 text-white p-2 rounded-lg">
+                        <i data-lucide="cpu" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-900">즉석 공공정책 비주얼 디자인 플래너</h3>
+                        <p class="text-slate-500 text-sm">홍보하려는 키워드 또는 간단한 행사 목적을 입력하면, AI 기반 카드뉴스 장별 이미지 프롬프트 및 비디오 스크립트 초안을 즉시 구성해 드립니다.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label for="policy-input" class="block text-sm font-bold text-slate-700 mb-2">행사 또는 정책 정보 입력</label>
+                        <div class="flex gap-3">
+                            <input type="text" id="policy-input" placeholder="예: 2026 제주 유채꽃 축제 개최 안내, 미혼 청년 주거지원 정책 등" class="flex-1 min-w-0 block w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-violet-500 focus:border-violet-500 text-sm">
+                            <button onclick="generateMockPlan()" class="bg-violet-600 hover:bg-violet-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition-colors flex items-center space-x-2">
+                                <i data-lucide="play" class="w-4 h-4"></i>
+                                <span>생성하기</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Output Results -->
+                    <div id="planner-output" class="hidden space-y-8 pt-6 border-t border-slate-100">
+                        
+                        <!-- 카드 테마 스위처 (사용성 강화) -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                            <div>
+                                <h4 class="font-bold text-slate-800 text-sm">카드뉴스 테마 색상 선택</h4>
+                                <p class="text-xs text-slate-500">생성된 카드뉴스의 배경 그라데이션 스타일을 원클릭으로 일괄 변경합니다.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="changeCardTheme('jeju-emerald')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm">제주 에메랄드</button>
+                                <button onclick="changeCardTheme('sunset-orange')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white shadow-sm">선셋 오렌지</button>
+                                <button onclick="changeCardTheme('marine-blue')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm">마린 블루</button>
+                                <button onclick="changeCardTheme('deep-violet')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white shadow-sm">딥 바이올렛</button>
+                            </div>
+                        </div>
+
+                        <!-- 3장 비주얼 카드뉴스 프리뷰 (실제 PNG 다운로드 가능 구조) -->
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <h4 class="font-bold text-slate-900 flex items-center space-x-2 text-sm uppercase tracking-wide">
+                                    <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i>
+                                    <span>실시간 생성 카드뉴스 프리뷰 (이미지 변환 가능)</span>
+                                </h4>
+                                <span class="text-xs text-indigo-600 font-semibold bg-indigo-50 px-2 py-1 rounded-md">각 카드의 우측 상단 다운로드 아이콘 클릭</span>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                
+                                <!-- Card Preview 1 -->
+                                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                                    <div class="relative mb-4">
+                                        <!-- 이 노드가 PNG로 캡쳐됨 -->
+                                        <div id="visual-card-1" class="card-preview-node bg-gradient-to-br from-emerald-600 to-teal-800 text-white rounded-xl p-6 flex flex-col justify-between shadow-inner">
+                                            <div class="flex justify-between items-center w-full">
+                                                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-sm tracking-widest">제주특별자치도</span>
+                                                <i data-lucide="sparkles" class="w-4 h-4 text-white/70"></i>
+                                            </div>
+                                            <div class="my-auto text-center space-y-2">
+                                                <h5 id="mock-preview-title-1" class="text-lg font-black tracking-tight leading-snug drop-shadow-md">정책 타이틀 1</h5>
+                                                <div class="w-8 h-1 bg-white/50 mx-auto rounded-full"></div>
+                                                <p class="text-xs text-emerald-100/90 font-medium">AI 비주얼 홍보 카드</p>
+                                            </div>
+                                            <div class="flex justify-between items-center w-full text-[10px] text-white/60">
+                                                <span>PAGE 01</span>
+                                                <span>AI PUBLIC MANUAL</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-xs font-bold text-slate-500">1장: 표지 프롬프트</span>
+                                            <div class="flex space-x-1">
+                                                <button onclick="copyPrompt('mock-img-1')" class="p-1.5 text-slate-400 hover:text-indigo-600 transition" title="프롬프트 복사">
+                                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                                </button>
+                                                <button onclick="exportElementAsImage('visual-card-1', 'card-01.png')" class="p-1.5 text-slate-400 hover:text-indigo-600 transition" title="카드 이미지 저장 (PNG)">
+                                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p id="mock-img-1" class="text-xs text-slate-600 leading-relaxed max-h-20 overflow-y-auto bg-slate-50 p-2 rounded-lg border border-slate-100"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Card Preview 2 -->
+                                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                                    <div class="relative mb-4">
+                                        <div id="visual-card-2" class="card-preview-node bg-gradient-to-br from-emerald-600 to-teal-800 text-white rounded-xl p-6 flex flex-col justify-between shadow-inner">
+                                            <div class="flex justify-between items-center w-full">
+                                                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-sm tracking-widest">제주특별자치도</span>
+                                                <i data-lucide="info" class="w-4 h-4 text-white/70"></i>
+                                            </div>
+                                            <div class="my-auto space-y-2">
+                                                <span class="text-[11px] font-bold text-emerald-200 tracking-wider uppercase block">핵심 혜택 및 내용</span>
+                                                <h5 id="mock-preview-title-2" class="text-md font-bold tracking-tight leading-snug drop-shadow-md">핵심 내용 설명</h5>
+                                                <p class="text-xs text-emerald-100/90 leading-relaxed font-normal">도민을 위한 스마트 변화, 지금 실천하고 편리한 혜택을 직접 체감해 보세요.</p>
+                                            </div>
+                                            <div class="flex justify-between items-center w-full text-[10px] text-white/60">
+                                                <span>PAGE 02</span>
+                                                <span>AI PUBLIC MANUAL</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-xs font-bold text-slate-500">2장: 안내 프롬프트</span>
+                                            <div class="flex space-x-1">
+                                                <button onclick="copyPrompt('mock-img-2')" class="p-1.5 text-slate-400 hover:text-indigo-600 transition" title="프롬프트 복사">
+                                                    <i data-lucide="copy" class="w-4 h-4"></i>
+                                                </button>
+                                                <button onclick="exportElementAsImage('visual-card-2', 'card-02.png')" class="text-slate-400 hover:text-indigo-600 transition" title="카드 이미지 저장"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </div>
+                                        <p id="mock-img-2" class="text-xs text-slate-600 leading-relaxed"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Card 3 -->
+                                <div class="border border-slate-200 rounded-xl p-5 hover:border-indigo-400 transition bg-white shadow-sm flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex justify-between items-center mb-3">
+                                            <span class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md">3장: 참여 안내</span>
+                                            <button onclick="copyPrompt('prompt-3')" class="text-slate-400 hover:text-indigo-600 transition" title="복사하기">
+                                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <p id="prompt-3" class="text-sm text-slate-700 leading-relaxed font-normal">
+                                            한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. 공공기관 회의 또는 협업 장면, 한국인 공무원들이 팀으로 논의하는 모습, 밝은 회의실
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VREW script output -->
+                        <div class="space-y-4 pt-6 border-t border-slate-100">
+                            <h4 class="font-bold text-slate-900 flex items-center space-x-2 text-sm uppercase tracking-wide text-slate-500">
+                                <i data-lucide="align-left" class="w-4 h-4 text-blue-500"></i>
+                                <span>VREW 숏폼 동영상 제작 대본 원고</span>
+                            </h4>
+                            <div class="bg-blue-50 p-5 rounded-2xl border border-blue-100 flex flex-col justify-between h-full">
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-blue-800">쇼츠/릴스용 고효율 스크립트 초안 (30초 규격)</span>
+                                        <button onclick="copyPrompt('mock-script')" class="text-slate-400 hover:text-blue-800"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                                    </div>
+                                    <div id="mock-script" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed font-normal bg-white p-4 rounded-xl border border-blue-100"></div>
+                                </div>
+                                <p class="text-[11px] text-blue-600 mt-4 leading-relaxed">
+                                    * 팁: 이 원고를 복사한 후 VREW의 <strong>'텍스트로 비디오 만들기'</strong> 대본 작성 창에 그대로 입력하십시오.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Simple, Elegant Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <span>제주특별자치도 공공정책연수원 AI 비주얼 대시보드</span>
+            <span>© 2026 Jeju Special Self-Governing Province. All Rights Reserved.</span>
+        </div>
+    </footer>
+
+    <!-- Script Operations -->
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // App state
+        let currentTab = 'home';
+        let vrewState = {
+            ratio: null,
+            subPos: null,
+            subLen: null,
+            voice: null,
+            bgm: null,
+            hd: null,
+            freeVid: null
+        };
+
+        // Tab switcher
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'shadow-sm', 'text-slate-900');
+                btn.classList.add('text-slate-600');
+            });
+
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            const targetBtn = document.getElementById(`tab-${tabName}`);
+            targetBtn.classList.add('bg-white', 'shadow-sm', 'text-slate-900');
+            targetBtn.classList.remove('text-slate-600');
+
+            currentTab = tabName;
+        }
+
+        // Show Custom Toast Notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Clipboard copy handler
+        function copyPrompt(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            const textToCopy = element.textContent.trim();
+            
+            // Create a temp textarea for document.execCommand('copy') which works better inside Canvas iframe structures
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = textToCopy;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('프롬프트가 클립보드에 안전하게 복사되었습니다!');
+                } else {
+                    showToast('복사에 실패했습니다. 수동으로 복사해주세요.');
+                }
+            } catch (err) {
+                showToast('브라우저 보안 제약으로 복사에 실패했습니다.');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        // html2canvas 기반 HTML 요소를 고화질 이미지(PNG)로 저장하는 함수
+        function exportElementAsImage(elementId, filename) {
+            const element = document.getElementById(elementId);
+            if (!element) {
+                showToast('대상을 찾을 수 없습니다.');
+                return;
+            }
+
+            showToast('이미지 변환 중입니다. 잠시만 기다려주세요...');
+
+            // html2canvas 옵션 설정 (안티앨리어싱 및 고화질 2배 스케일링 설정)
+            html2canvas(element, {
+                scale: 2.5,
+                useCORS: true,
+                backgroundColor: null,
+                logging: false,
+                allowTaint: true
+            }).then(canvas => {
+                const imageUri = canvas.toDataURL('image/png');
+                const downloadLink = document.createElement('a');
+                downloadLink.download = filename || 'ai-dashboard-export.png';
+                downloadLink.href = imageUri;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                showToast('이미지가 성공적으로 저장되었습니다!');
+            }).catch(error => {
+                console.error('Image Export Error: ', error);
+                showToast('이미지 변환에 실패했습니다. 다른 브라우저에서 시도해보세요.');
+            });
+        }
+
+        // 카드뉴스 테마 색상 스위치
+        function changeCardTheme(themeName) {
+            const cardNodes = document.querySelectorAll('.card-preview-node');
+            cardNodes.forEach(card => {
+                // 이전 그라데이션 스타일 클래스 제거
+                card.classList.remove(
+                    'from-emerald-600', 'to-teal-800',
+                    'from-orange-500', 'to-red-700',
+                    'from-blue-600', 'to-indigo-800',
+                    'from-violet-600', 'to-purple-900'
+                );
+
+                // 새 그라데이션 클래스 추가
+                if (themeName === 'jeju-emerald') {
+                    card.classList.add('from-emerald-600', 'to-teal-800');
+                } else if (themeName === 'sunset-orange') {
+                    card.classList.add('from-orange-500', 'to-red-700');
+                } else if (themeName === 'marine-blue') {
+                    card.classList.add('from-blue-600', 'to-indigo-800');
+                } else if (themeName === 'deep-violet') {
+                    card.classList.add('from-violet-600', 'to-purple-900');
+                }
+            });
+            showToast('테마 색상이 적용되었습니다.');
+        }
+
+        // VREW interactive challenge controller
+        function setChallengeOption(category, option, isCorrect) {
+            // Unhighlight other buttons in the same parent element
+            const buttonGroup = document.getElementById(
+                category === 'ratio' ? 'group-ratio' :
+                category === 'sub-pos' ? 'group-subtitle-pos' :
+                category === 'sub-len' ? 'group-subtitle-len' :
+                category === 'voice' ? 'group-voice' :
+                category === 'bgm' ? 'group-bgm' :
+                category === 'hd' ? 'group-hd' : 'group-free-vid'
+            );
+            
+            Array.from(buttonGroup.children).forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'hover:bg-indigo-700');
+                btn.classList.remove('bg-rose-500', 'text-white', 'border-rose-500', 'hover:bg-rose-600');
+                btn.classList.add('bg-slate-50', 'text-slate-600', 'border-slate-200', 'hover:bg-slate-100');
+            });
+
+            // Target the selected button
+            const clickedBtn = event.currentTarget;
+            clickedBtn.classList.remove('bg-slate-50', 'text-slate-600', 'border-slate-200', 'hover:bg-slate-100');
+            
+            if (isCorrect) {
+                clickedBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'hover:bg-indigo-700');
+                vrewState[category] = true;
+            } else {
+                clickedBtn.classList.add('bg-rose-500', 'text-white', 'border-rose-500', 'hover:bg-rose-600');
+                vrewState[category] = false;
+            }
+
+            // Update UI status cards
+            updateVrewUIFeedback();
+        }
+
+        function updateVrewUIFeedback() {
+            // Update textual status cards
+            document.getElementById('val-ratio').textContent = vrewState.ratio === true ? '숏폼형 9:16 최적' : (vrewState.ratio === false ? '공무원 숏폼에 부적합한 크기' : '미선정');
+            document.getElementById('val-sub').textContent = (vrewState.subPos === true && vrewState.subLen === true) ? '하단형 / 간결' : '미완성';
+            document.getElementById('val-voice').textContent = vrewState.voice === true ? 'FREE 무료성우 안전' : (vrewState.voice === false ? '비용 발생 위험성우' : '미선정');
+            document.getElementById('val-bgm').textContent = vrewState.bgm === true ? '배경음 제거 완료' : (vrewState.bgm === false ? '자막전달 방해 차단 필요' : '미선정');
+            document.getElementById('val-hd').textContent = vrewState.hd === true ? 'HD 해제 (속도업)' : (vrewState.hd === false ? '과부하 우려' : '미선정');
+            document.getElementById('val-free-vid').textContent = vrewState.freeVid === true ? '무료 비디오 라이브러리 연동' : (vrewState.freeVid === false ? '소재 부족 우려' : '미선정');
+
+            // Compute score
+            const categories = ['ratio', 'subPos', 'subLen', 'voice', 'bgm', 'hd', 'freeVid'];
+            let correctCount = 0;
+            let answeredCount = 0;
+            categories.forEach(cat => {
+                if (vrewState[cat] !== null) {
+                    answeredCount++;
+                    if (vrewState[cat] === true) correctCount++;
+                }
+            });
+
+            const percentage = Math.round((correctCount / categories.length) * 100);
+            
+            // Set stats text in top bar
+            document.getElementById('setting-progress-txt').textContent = `${correctCount} / ${categories.length} 구성 완료`;
+
+            // Style score badge based on score
+            const badge = document.getElementById('vrew-score-badge');
+            const scoreText = document.getElementById('score-text');
+            const desc = document.getElementById('score-desc');
+
+            scoreText.textContent = `${percentage}%`;
+
+            if (percentage === 100) {
+                badge.className = "bg-emerald-900/60 p-4 rounded-xl text-center border border-emerald-500/30 transition-all";
+                desc.textContent = "★ 완벽합니다! 공공기관 맞춤형 가이드라인을 완벽히 충족하는 동영상 세팅입니다.";
+            } else if (percentage >= 50) {
+                badge.className = "bg-amber-900/60 p-4 rounded-xl text-center border border-amber-500/30 transition-all";
+                desc.textContent = "좋습니다! 오답을 체크하여 매뉴얼 30p-31p 규격에 딱 맞춰 보세요.";
+            } else {
+                badge.className = "bg-indigo-950/60 p-4 rounded-xl text-center transition-all";
+                desc.textContent = "버튼을 클릭하여 매뉴얼 최적 세팅을 맞춰보세요!";
+            }
+        }
+
+        // Mock planner logic
+        function generateMockPlan() {
+            const inputVal = document.getElementById('policy-input').value.trim();
+            if (!inputVal) {
+                showToast('홍보 대상 정보를 명확히 기재해 주십시오.');
+                return;
+            }
+
+            const mockTitle = inputVal;
+            
+            // Set dynamic images text representation
+            document.getElementById('mock-img-1').textContent = `한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. [${mockTitle}]를 안내하는 공무원의 열정적인 정면 모습, 밝은 스마트 회의실, 인물 중심 구도.`;
+            document.getElementById('mock-img-2').textContent = `한국 공공기관 카드뉴스용 이미지, 한국 공공기관 스타일, 심플한 디자인, 화이트 또는 밝은 배경, 텍스트 없음, 로고 없음. [${mockTitle}]의 혜택 및 절차에 대하여 일목요연하게 묘사한 깔끔한 플랫 스타일 비주얼 인포그래픽.`;
+
+            // Update 실제 카드뉴스 DOM 프리뷰 요소 데이터 변경
+            document.getElementById('mock-preview-title-1').textContent = mockTitle;
+            document.getElementById('mock-preview-title-2').textContent = `${mockTitle} 혜택 총정리`;
+
+            // Set script
+            document.getElementById('mock-script').textContent = 
+                `"안녕하십니까, 여러분! 혹시 이것에 대해 알고 계셨나요?"\n\n` +
+                `"바로 오늘부터 시행되는 [${mockTitle}] 소식입니다!"\n\n` +
+                `"간편한 모바일 신청만으로 더 많은 기회와 푸짐한 혜택을 누릴 수 있는 특별한 정책!"\n\n` +
+                `"망설이지 마시고 지금 즉시 제주특별자치도 공식 웹포털에서 행정 지원 자격을 확인해보세요!"`;
+
+            // Reveal panel
+            const outputPanel = document.getElementById('planner-output');
+            outputPanel.classList.remove('hidden');
+            outputPanel.scrollIntoView({ behavior: 'smooth' });
+            
+            showToast('맞춤형 비주얼 카드뉴스가 성공적으로 렌더링되었습니다!');
+        }
+    </script>
+</body>
+</html>
